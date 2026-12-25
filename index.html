@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loaf Ledger pricing calculator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout idea: a ledger page. Left column of entries, right column a sticky "total" slip; red margin rule down the left edge. */
+:root{--paper:#eef3ec;--sheet:#fbfdf9;--ink:#16263a;--muted:#55657a;--rule:#c5d3c6;--margin:#c2413b;--accent:#1f6b4f;--accent-ink:#ffffff;
+--display:"Bricolage Grotesque","Trebuchet MS",sans-serif;--body:"IBM Plex Sans","Segoe UI",Arial,sans-serif;--mono:"IBM Plex Mono",Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--paper:#101a17;--sheet:#17231f;--ink:#e6efe8;--muted:#9db0a6;--rule:#2f4239;--margin:#e0716b;--accent:#58c79c;--accent-ink:#0c1512}}
+:root[data-theme="dark"]{color-scheme:dark;--paper:#101a17;--sheet:#17231f;--ink:#e6efe8;--muted:#9db0a6;--rule:#2f4239;--margin:#e0716b;--accent:#58c79c;--accent-ink:#0c1512}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:16px/1.55 var(--body)}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 56px 34px;border-left:2px solid var(--margin);display:flex;flex-direction:column;gap:36px}
+header{display:flex;flex-direction:column;gap:10px}
+.brand{font:800 15px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font:800 clamp(30px,5vw,46px)/1.08 var(--display);margin:0;text-wrap:balance;max-width:18ch}
+h2{font:600 24px/1.2 var(--display);margin:0;text-wrap:balance}
+p{margin:0;max-width:65ch}.lede{font-size:18px;color:var(--muted)}
+.calc{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:820px){.calc{grid-template-columns:minmax(0,1fr)}.wrap{padding-left:20px}}
+.sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:20px;display:flex;flex-direction:column;gap:18px;min-width:0}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:520px}
+th{font:600 12px var(--body);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;padding:0 6px 6px;border-bottom:2px solid var(--ink)}
+td{padding:5px 6px;border-bottom:1px solid var(--rule)}
+.num{font:500 15px var(--mono);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+input{width:100%;font:15px var(--body);color:var(--ink);background:transparent;border:1px solid transparent;border-bottom-color:var(--rule);padding:6px 4px;border-radius:3px}
+input[type=number]{font-family:var(--mono);text-align:right}
+input:hover{border-color:var(--rule)}input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+label{display:flex;flex-direction:column;gap:4px;font:500 13px var(--body);color:var(--muted)}
+label input{border-color:var(--rule);background:var(--paper)}
+.slip{position:sticky;top:16px}
+.slip dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:8px 12px}
+.slip dt{color:var(--muted)}.slip dd{margin:0}
+.total{border-top:2px solid var(--ink);padding-top:10px;font-weight:600;color:var(--ink)!important}
+.price{background:var(--accent);color:var(--accent-ink);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:2px}
+.price span{font:500 13px var(--body);opacity:.9}.price strong{font:600 38px/1.1 var(--mono);font-variant-numeric:tabular-nums}
+.small{font-size:13px;color:var(--muted)}
+.kit{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;padding:0;margin:0;list-style:none}
+.kit li{border-top:2px solid var(--ink);padding-top:10px;display:flex;flex-direction:column;gap:4px}
+.kit b{font:600 16px var(--display)}
+.cta{display:inline-block;align-self:flex-start;border:2px solid var(--accent);color:var(--accent);font-weight:600;padding:10px 16px;border-radius:6px}
+section{display:flex;flex-direction:column;gap:16px}
+footer{border-top:1px solid var(--rule);padding-top:14px}
+</style></head><body><div class="wrap">
+<header><div class="brand">Loaf Ledger</div>
+<h1>What should you charge for a loaf?</h1>
+<p class="lede">Most home bakers price by guessing and forget to pay themselves. Enter what you spend and how long a batch takes. You get your true cost per loaf and a price that pays you.</p></header>
+<section aria-label="Pricing calculator"><div class="calc">
+<div class="sheet"><h2>Your batch</h2>
+<div class="tablewrap"><table><thead><tr><th>Ingredient</th><th>Package price ($)</th><th>Package size (g)</th><th>Used per batch (g)</th><th style="text-align:right">Cost</th></tr></thead><tbody>
+<tr><td><input id="n0" aria-label="Ingredient 1 name" value="Bread flour" placeholder="Ingredient"></td><td><input id="p0" aria-label="Ingredient 1 package price" type="number" min="0" step="0.01" value="21.99"></td><td><input id="s0" aria-label="Ingredient 1 package size" type="number" min="0" step="1" value="22680"></td><td><input id="a0" aria-label="Ingredient 1 amount used" type="number" min="0" step="1" value="900"></td><td class="num" id="c0">$0.00</td></tr>
+<tr><td><input id="n1" aria-label="Ingredient 2 name" value="Whole wheat flour" placeholder="Ingredient"></td><td><input id="p1" aria-label="Ingredient 2 package price" type="number" min="0" step="0.01" value="6.49"></td><td><input id="s1" aria-label="Ingredient 2 package size" type="number" min="0" step="1" value="2268"></td><td><input id="a1" aria-label="Ingredient 2 amount used" type="number" min="0" step="1" value="100"></td><td class="num" id="c1">$0.00</td></tr>
+<tr><td><input id="n2" aria-label="Ingredient 3 name" value="Sea salt" placeholder="Ingredient"></td><td><input id="p2" aria-label="Ingredient 3 package price" type="number" min="0" step="0.01" value="3.99"></td><td><input id="s2" aria-label="Ingredient 3 package size" type="number" min="0" step="1" value="737"></td><td><input id="a2" aria-label="Ingredient 3 amount used" type="number" min="0" step="1" value="20"></td><td class="num" id="c2">$0.00</td></tr>
+<tr><td><input id="n3" aria-label="Ingredient 4 name" value="" placeholder="Ingredient"></td><td><input id="p3" aria-label="Ingredient 4 package price" type="number" min="0" step="0.01" value=""></td><td><input id="s3" aria-label="Ingredient 4 package size" type="number" min="0" step="1" value=""></td><td><input id="a3" aria-label="Ingredient 4 amount used" type="number" min="0" step="1" value=""></td><td class="num" id="c3">$0.00</td></tr>
+<tr><td><input id="n4" aria-label="Ingredient 5 name" value="" placeholder="Ingredient"></td><td><input id="p4" aria-label="Ingredient 5 package price" type="number" min="0" step="0.01" value=""></td><td><input id="s4" aria-label="Ingredient 5 package size" type="number" min="0" step="1" value=""></td><td><input id="a4" aria-label="Ingredient 5 amount used" type="number" min="0" step="1" value=""></td><td class="num" id="c4">$0.00</td></tr>
+<tr><td><input id="n5" aria-label="Ingredient 6 name" value="" placeholder="Ingredient"></td><td><input id="p5" aria-label="Ingredient 6 package price" type="number" min="0" step="0.01" value=""></td><td><input id="s5" aria-label="Ingredient 6 package size" type="number" min="0" step="1" value=""></td><td><input id="a5" aria-label="Ingredient 6 amount used" type="number" min="0" step="1" value=""></td><td class="num" id="c5">$0.00</td></tr>
+</tbody></table></div>
+<p class="small">The example is a two-loaf sourdough batch. Replace it with your own numbers. Use the same unit for package size and amount used.</p>
+<div class="fields">
+<label>Loaves per batch<input id="units" type="number" min="1" step="1" value="2"></label>
+<label>Packaging per loaf ($)<input id="pack" type="number" min="0" step="0.01" value="0.45"></label>
+<label>Hands-on minutes per batch<input id="mins" type="number" min="0" step="1" value="40"></label>
+<label>Your hourly wage ($)<input id="wage" type="number" min="0" step="0.5" value="18"></label>
+<label>Overhead (%)<input id="oh" type="number" min="0" step="1" value="10"></label>
+<label>Profit margin (%)<input id="margin" type="number" min="0" max="90" step="1" value="30"></label>
+</div></div>
+<div class="sheet slip" aria-live="polite"><h2>Per loaf</h2>
+<dl><dt>Ingredients</dt><dd class="num" id="o-ing"></dd><dt>Packaging</dt><dd class="num" id="o-pack"></dd><dt>Overhead</dt><dd class="num" id="o-oh"></dd><dt>Your labor</dt><dd class="num" id="o-lab"></dd><dt class="total">True cost</dt><dd class="num total" id="o-cost"></dd></dl>
+<div class="price"><span>Suggested price</span><strong id="o-price"></strong><span id="o-profit"></span></div>
+<p class="small">Overhead covers electricity, equipment, fees and waste. Margin is the share of the price left as profit after every cost, including your wage.</p></div>
+</div></section>
+<section><h2>The Micro-Bakery Starter Kit</h2>
+<p>The calculator prices one product. The kit runs the business side of a home bakery in one Excel and Google Sheets workbook.</p>
+<ul class="kit">
+<li><b>Recipe costing</b><span>Enter ingredient prices once. Every recipe updates when flour goes up.</span></li>
+<li><b>Price list</b><span>Cost, suggested price and margin for all products side by side.</span></li>
+<li><b>Order and sales logs</b><span>Track who ordered what, pickup dates and what has been paid.</span></li>
+<li><b>Sales cap meter</b><span>See how much of your state's yearly cottage food sales limit you have used.</span></li>
+<li><b>Bake day planner</b><span>Enter the pickup time. Get a start time for every step, counted backward.</span></li>
+<li><b>Launch checklist</b><span>Nineteen steps from reading your state's rules to your first sale.</span></li>
+</ul>
+<a class="cta" href="https://payhip.com/b/s6Hgc">Get the Starter Kit for $12</a></section>
+<footer><p class="small">Loaf Ledger tools are for planning. They are not legal, tax or food-safety advice. Cottage food rules differ by state, so confirm yours with your state agriculture or health department.</p></footer>
+</div>
+<script>
+const $=i=>document.getElementById(i),f=i=>{const v=parseFloat($(i).value);return isFinite(v)&&v>0?v:0},m=v=>'$'+v.toFixed(2);
+function calc(){let ing=0;for(let i=0;i<6;i++){const s=f('s'+i),c=s?f('p'+i)/s*f('a'+i):0;$('c'+i).textContent=m(c);ing+=c}
+const u=Math.max(f('units'),1),pi=ing/u,pk=f('pack'),oh=(pi+pk)*f('oh')/100,lab=f('mins')/60*f('wage')/u,cost=pi+pk+oh+lab,mg=Math.min(f('margin'),90)/100,price=cost/(1-mg);
+$('o-ing').textContent=m(pi);$('o-pack').textContent=m(pk);$('o-oh').textContent=m(oh);$('o-lab').textContent=m(lab);$('o-cost').textContent=m(cost);$('o-price').textContent=m(price);
+$('o-profit').textContent=m(price-cost)+' profit per loaf, plus '+m(lab)+' in wages'}
+addEventListener('input',calc);addEventListener('change',calc);calc();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body></html>
